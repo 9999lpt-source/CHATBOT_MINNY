@@ -108,3 +108,14 @@ Server:
 1. Đọc code hiện tại (từ GitHub hoặc từ file người dùng dán): firmware `include/config.h`, `micCapture.h/.cpp`, `wsClient.h/.cpp`, `protocol.h/.cpp`, `src/main.cpp`; server `app/session.py`, `app/main.py`, `app/config.py`. Báo lại cho người dùng điều gì đã khớp và điều gì lệch so với bản bàn giao này.
 2. Yêu cầu người dùng xác nhận hai quy tắc thứ tự ở mục 4.9 (1. Mic_Task là nơi duy nhất vừa đẩy khung cuối vừa phát tín hiệu kết thúc lượt; 2. Network_Task chỉ gửi âm thanh giữa audio_start và audio_end và giữ audio_end đến khi StreamBuffer rỗng) và giải thích bằng số vì sao callback ở 4b-2b không được gửi thẳng lên WebSocket (dựa trên DMA 80 ms và connect() chặn tới 5 giây).
 3. Sau khi người dùng xác nhận, viết code cho bước **4b-2b** (cấp StreamBuffer 160 KB trong PSRAM, `wsPushAudio`, gửi nhị phân trong `Network_Task`, và bài thử 2 giây sóng sin tổng hợp trong `main.cpp`).
+
+### Nguyên tắc tiến độ và chất lượng
+
+- Dự án MINNY không đặt deadline hoàn thành cố định. Tiến độ được đánh giá theo các mốc chức năng và tiêu chí nghiệm thu, không theo ngày.
+- Mục tiêu kép: xây dựng MINNY hoạt động ổn định và giúp người phát triển hiểu vững kiến trúc, thuật toán, luồng dữ liệu và các quyết định kỹ thuật.
+- Giữ nguyên lộ trình và các quy tắc thiết kế cốt lõi trong `plan.txt`. Chỉ thay đổi thứ tự hoặc phạm vi khi có lý do kỹ thuật rõ ràng.
+- Mỗi bước gồm: mục tiêu → giải thích → tự triển khai → dự đoán kết quả → kiểm thử chọn lọc → review → nghiệm thu.
+- Khi chức năng cốt lõi đã đạt và không còn lỗi nghiêm trọng, chuyển bước. Không kéo dài để tối ưu những vấn đề chưa ảnh hưởng trực tiếp.
+- Hạn chế và cải tiến chưa cấp thiết được ghi vào mục Nợ kỹ thuật, kèm điều kiện tái hiện và thời điểm xem xét lại.
+- Lỗi gây sai dữ liệu, hỏng bộ nhớ, vi phạm kiến trúc task hoặc cản trở bước kế tiếp phải được xử lý trước khi nghiệm thu.
+- Định kỳ đối chiếu tiến độ thực tế với kế hoạch và cập nhật các mốc đã hoàn thành.
