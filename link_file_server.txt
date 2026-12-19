@@ -5,3 +5,4 @@ https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/main/app/session.
 https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/main/tools/fake_esp32.py
 https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/main/tools/fake_audio.py
 https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/main/requirements.txt
+https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/main/plan.md

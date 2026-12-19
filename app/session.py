@@ -163,8 +163,7 @@ class Session:
         self._start_time = time.monotonic()
         self._last_frame_time = self._start_time
         self._start_watchdog(turn)
-        print(f"[SESSION] bat dau luot {turn}", flush=True)
-        self._turn_task = asyncio.create_task(self._fake_pipeline(turn)) 
+        print(f"[SESSION] bat dau luot {turn}", flush=True) 
        
     # ===== XỬ LÝ TIN audio_end ===== 
     def _on_audio_end(self, turn: int) -> None:
@@ -177,6 +176,7 @@ class Session:
         print(f"[SESSION] ket thuc luot {turn}: {len(self._audio)} bytes ({seconds:.2f} giay)", flush=True)
         if config.SAVE_WAV:
             self._save_wav(turn)
+        self._turn_task = asyncio.create_task(self._fake_pipeline(turn))
       
     # ===== XỬ LÝ TIN cancel =====  
     async def _on_cancel(self, turn: int | None = None) -> None:
