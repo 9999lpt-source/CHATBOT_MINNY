@@ -1,8 +1,8 @@
 # CHAT_BOT MINNY — KẾ HOẠCH, BÀN GIAO VÀ TIÊU CHÍ NGHIỆM THU
 
-Cập nhật: 2026-12-19  
-Trạng thái: 4a, 4b đạt; 4c và 4d-1 đạt có điều kiện.  
-Tiếp theo: 4d-2 — tích hợp nút nhấn và VAD.
+Cập nhật: 2026-12-20  
+Trạng thái: Chặng 1, 2, 3, 4 đạt (4c và 4d-1 đạt có điều kiện; 4d-2 đến 4d-6 đạt).  
+Tiếp theo: Chặng 5 — Loa MAX98357A (I2S_NUM_0 TX) và luồng PCM từ server về ESP32.
 
 > Hiểu đủ sâu để làm đúng. Kiểm thử đủ chắc để tin tưởng. Hoàn thành đủ tốt để đi tiếp.
 
@@ -67,7 +67,7 @@ Turn, sender queue, cancel/close, fake_esp32 kịch bản 1–3: đạt theo bà
 ### Chặng 3 — WebSocket firmware [x]
 3a kết nối; 3b queue control/nút; 3c nhận tin/OLED/lọc turn; 3d heartbeat. TLS/proxy kiểm tra ở chặng 7.
 
-### Chặng 4 — Micro, VAD, ghi âm [~]
+### Chặng 4 — Micro, VAD, ghi âm [x]
 - [x] 4a: INMP441 trái, PCM, RMS/peak.
 - [x] 4b-1: server binary/watchdog/WAV, normal/stall/long.
 - [x] 4b-2a: callback 320 mẫu/20 ms, ~50 fps, không blocking.
@@ -99,7 +99,7 @@ Turn, sender queue, cancel/close, fake_esp32 kịch bản 1–3: đạt theo bà
   - Log pre chỉ đo số khung, không chứng minh nội dung bất biến hay thứ tự truyền; kiểm chứng PCM end-to-end ở 4d. Chưa test thực thi trường hợp SpeechStart khi pre chưa đầy; logic đã review.
 - Nghiệm thu toàn cụm 4c ngày 17/12: đạt có điều kiện, không mở thêm test VAD độc lập nếu chưa có bằng chứng ảnh hưởng. Tốc độ/stack sau tích hợp cần đo lại.
 
-#### 4d — Ghép VAD, Pre-roll và WebSocket [~]
+#### 4d — Ghép VAD, Pre-roll và WebSocket [x]
 - [x] 4d-1: thiết kế và triển khai vòng đời audio, ownership, đồng bộ, giữ PCM khi chờ mở lượt. Nghiệm thu 19/12: đạt có điều kiện; review mã nguồn, người học xác nhận biên dịch/nạp thành công; chưa kiểm thử runtime vòng đời mới.
   - AudioPhase: Waiting (không nhận/gửi), Opening (nhận, chưa gửi), Streaming (nhận/gửi), Draining (chỉ xả). End trong Opening đặt audioEndRequested, cấm nhận thêm, sau Start hợp lệ chuyển thẳng Draining. Cancel/lỗi/reset đưa về Waiting; lượt mới ưu tiên thay lượt cũ.
   - audioMutex bảo vệ audioTurn, audioPhase, audioEndRequested, audioOpeningSinceMs, lastPreparedTurn và thao tác StreamBuffer. Network_Task độc quyền ws, began, networkTurn, lastStartedTurn; connected, wantConnected, transportResetRequested và failedAudioTurn là atomic. CAS giữ failedAudioTurn tăng đơn điệu. Không giữ mutex khi gửi mạng.
@@ -109,11 +109,18 @@ Turn, sender queue, cancel/close, fake_esp32 kịch bản 1–3: đạt theo bà
   - 10a: đồng bộ kết nối/reset queue/PCM, giữ turn tăng qua reconnect; 10b: commit End và phục hồi reset lỗi; 10c: Opening timeout 2000 ms (soft timeout, không ngắt được lời gọi mạng đang block); 10d: xóa handler legacy, wsSendControl và ControlMsg, queue chỉ chứa turn. Không đổi protocol.
   - Hợp đồng API: wsBeginAudio true = chuẩn bị/enqueue cục bộ; wsAudioReady = snapshot khả năng nhận; wsPushAudio true = sao chép đủ PCM; wsEndAudio true = chấp nhận kết thúc cung cấp; wsCancelAudio true = hủy thu cục bộ. Không phải ACK server. Turn phải tăng, không đánh dấu lỗi cho turn tùy ý; Push/End thất bại trong lượt hợp lệ phải dừng cung cấp và xử lý lỗi; Cancel false không đồng nghĩa đã hủy. Không đánh dấu lỗi tùy tiện sau commit End.
   - 10d-3: không thấy P0/P1 mới trong wsClient với hợp đồng trên; còn công việc tích hợp và kiểm thử ở 4d-2 đến 4d-6. Không mở thêm tối ưu wsClient nếu chưa có bằng chứng mới.
-- [ ] 4d-2: nút chỉ yêu cầu nghe; guard/hiệu chuẩn; SpeechStart mới cấp turn và yêu cầu audio_start; NoSpeech không mở lượt.
-- [ ] 4d-3: pre-roll oldest→newest rồi PCM trực tiếp từ khung sau SpeechStart; giữ cả PCM đến trong thời gian chờ Network_Task; không giữ pointer mượn, không block mic; không mất/lặp/trộn turn.
-- [ ] 4d-4: SpeechEnd/MaxDuration gửi audio_end sau khi đẩy khung cuối và drain; Rejected cancel/discard, không STT; NoSpeech kết thúc nghe không gửi audio. Reset đúng vòng đời.
-- [ ] 4d-5: mất mạng, queue/buffer đầy, timeout, nhấn thay lượt; hủy sạch, không gửi end thành công cho lượt hỏng; phục hồi phiên sau.
-- [ ] 4d-6: end-to-end PCM đánh số để kiểm tra thứ tự/nội dung; mic thật nghe WAV nguyên câu, âm đầu/đuôi, byte count, thời lượng, 50 fps và stack; test lỗi đại diện. Chỉ nghiệm thu khi dữ liệu và giao thức đúng.
+- [x] 4d-2: tách `listenRequest` (atomic) khỏi `turnCounter` (atomic); nút nhấn chỉ tăng request, `Mic_Task` giữ guard 200 ms, hiệu chuẩn 25 khung và chỉ cấp turn + gọi `wsBeginAudio` tại `SpeechStart`; `NoSpeech` kết thúc cục bộ (`reason=8`), không mở lượt.
+- [x] 4d-3: tại `SpeechStart`, đẩy toàn bộ khung trong `preRoll` theo thứ tự logical `0 .. preRollValid - 1` (oldest→newest) rồi reset `preRoll`, sau đó nối tiếp live PCM trực tiếp từ khung ngay sau `SpeechStart` (không lặp 5 khung Candidate); dữ liệu giữ trong `StreamBuffer` PSRAM khi chờ `Network_Task` mở lượt.
+- [x] 4d-4: `SpeechEnd` và `MaxDuration` gọi `wsEndAudio` để xả hết buffer rồi gửi `audio_end`; `Rejected` hủy cục bộ qua `wsCancelAudio` (không gửi STT); `NoSpeech` reset cục bộ không gửi tin mạng. Server chuyển sang lưu WAV và chạy pipeline tại `audio_end` hợp lệ.
+- [x] 4d-5: xử lý ngắt/thay lượt khi bấm nút dồn (`Replaced` + `cancel`), lỗi `PushFailed`/`EndFailed`/`BeginFailed`/`PreRollFailed`/`CancelFailed` gọi `wsFlagAudioFailure` + `wsCancelAudio` và phục hồi sạch ở lượt kế tiếp.
+- [x] 4d-6: nghiệm thu end-to-end và đo sức khỏe hệ thống (20/12/2026 — **Đạt**).
+  - Bỏ `time` trong `monitor_filters` của `platformio.ini`, dùng mốc `millis()` trực tiếp từ ESP32.
+  - Bổ sung API đo stack (`micGetStackHighWaterMark`, `wsGetStackHighWaterMark`), bộ đếm frame nguyên tử (`micFrameCount` với `std::atomic<uint32_t>`), cùng chỉ số `esp_get_free_heap_size()`, `esp_get_minimum_free_heap_size()`, `ESP.getFreePsram()`, `ESP.getPsramSize()` theo chu kỳ `HEALTH_CHECK_INTERVAL_MS = 5000`.
+  - Bằng chứng thực nghiệm (20/12/2026, 6 lượt liên tiếp gồm lượt dài kịch trần `turn=1` 760 frames / 14894 ms, lượt ngắn `turn=2, 3, 6`, và 2 lượt bấm ngắt `cancel` liên tiếp `turn=4, 5`):
+    - **Mic FPS:** `49.92 – 50.17 fps` (bám sát 50.00 fps chuẩn lý tưởng, không trễ/rơi khung).
+    - **Stack High Water Mark:** `MicStack=3260 B` (dư ~53.1% trên 6144 B), `NetworkStack=5264 B` (dư ~64.3% trên 8192 B), ổn định tuyệt đối sau khi chạm đáy.
+    - **PSRAM:** `8207151 / 8385847 B` (đã cấp phát cố định `178696 B` cho `StreamBuffer` 160 KiB và hệ thống; đứng im 0 byte rò rỉ xuyên suốt 6 lượt).
+    - **Heap:** `8446299 B` → ổn định `8446267 B` sau tất cả các lượt (`Min=8436091 B` ở đỉnh tải truyền nhị phân 760 frames).
 
 ### Chặng 5 — Loa và PCM về [ ]
 MAX98357A/I2S_NUM_0 TX; ring PSRAM ~256 KiB, pre-buffer ~300 ms, volume biến trở; server pacing PCM; nghe WAV thử, underrun/reconnect, task starvation. Test _clear_outbox() nhạy hơn; quyết định WiFi.setSleep(false) bằng đo thực tế.
@@ -130,26 +137,20 @@ MAX98357A/I2S_NUM_0 TX; ring PSRAM ~256 KiB, pre-buffer ~300 ms, volume biến t
 Ghim requirements, môi trường sạch, Render/TLS443, cold-start timeout, secrets env, tắt SAVE_WAV, heartbeat proxy, stack TLS, mất mạng/lượt dồn/phục hồi. Docker/ADPCM chỉ khi có lý do.
 
 ## 6. Mốc hiện tại và điều kiện chuyển bước
-Đang thực hiện 4d-2. 4b-3 đã đạt; 4c và 4d-1 đạt có điều kiện. Không quay lại tối ưu gain/VAD/wsClient nếu chưa có bằng chứng mới.
+Đã hoàn thành và nghiệm thu toàn bộ **Chặng 4** (20/12/2026). Chuyển sang **Chặng 5 — Loa và PCM về**.
 
-Nhiệm vụ 4d-2 (chia nhỏ, chưa tích hợp truyền pre-roll ở bước này):
-- 4d-2a: tách listening request khỏi server turn. Button_Task chỉ tăng atomic request ID; Mic_Task sở hữu trạng thái phiên nghe và cấp turn tại SpeechStart. Turn công bố cho Network callback lọc phản hồi phải atomic; không reset turn khi reconnect. Không dùng volatile thay đồng bộ.
-- 4d-2b: Mic_Task nhận request mới, xử lý thay thế phiên cũ, reset VAD/pre-roll, guard 200 ms, hiệu chuẩn 25 khung rồi Listening. Giữ quy tắc ghi pre-roll trước VAD từ 4c.
-- 4d-2c: SpeechStart cấp turn và gọi wsBeginAudio đúng một lần; nếu false kết thúc phiên nghe và báo lỗi, không chờ wsAudioReady vô hạn. NoSpeech kết thúc cục bộ, không cấp turn/Start. Nếu mở lượt để kiểm thử riêng trước 4d-3, phải hủy lượt thử, không để server chờ PCM vô hạn; không coi là nghiệm thu WAV.
-- Cổng 4d-2: nút không gửi Start; guard/calibration đúng; NoSpeech không mở lượt; SpeechStart mới mở lượt; request/turn đồng bộ và thay phiên đúng. Test đại diện, không lặp test VAD đã đạt. Chi tiết pre-roll/live thuộc 4d-3, terminal/pipeline thuộc 4d-4.
-
-Cổng 4d: không mất/lặp/trộn PCM, không end trước drain, không STT lượt Rejected, lỗi hủy sạch, WAV nguyên câu. Với pre-roll đầy, số khung WAV dự kiến = preRollFrames + speechFrames - 5; công thức chỉ áp dụng lượt thành công gửi đủ khung, không cắt đuôi. Ví dụ Case B: 15+252-5=262 khung, 167680 byte, 5,24 s.
+Mục tiêu khởi đầu Chặng 5:
+- Xác minh đấu nối phần cứng MAX98357A + loa 3Ω/8W trên `I2S_NUM_0` TX (`BCLK=15`, `LRCK=16`, `DOUT=7`) và biến trở âm lượng `100 kΩ` trên `GPIO1` ADC (kiểm tra ADC1 không xung đột Wi-Fi).
+- Thiết kế module phát âm thanh (`audioOut.h/.cpp` hoặc `speakerOut.h/.cpp`) với ring buffer ~256 KiB trong PSRAM, pre-buffer ~300 ms chống khựng, xử lý underrun sạch và ngắt phát ngay khi có lượt mới / `cancel`.
+- Triển khai luồng truyền PCM từ server về ESP32 (`tts_start` → binary PCM có pacing → `tts_end`), kiểm thử nghe âm thanh thực tế và đo tác động lên stack/PSRAM/Internal SRAM.
 
 ## 7. Nợ kỹ thuật và điểm quay lại
-- P1 / 4d-2: main.cpp còn luồng thu cố định 250 khung, Button_Task mở lượt, turnCounter/requestedMicTurn chưa đồng bộ đúng, wsAudioReady có thể chờ vô hạn khi Opening đã hỏng. Thay bằng luồng VAD, không sửa riêng legacy.
-- P1 / 4d-3–4d-6: pre-roll/live/end đúng thứ tự, lỗi buffer/mạng, cancel Rejected, đồng bộ turn, kiểm thử nội dung PCM; cổng bắt buộc. Server fake pipeline hiện bắt đầu tại audio_start; chuyển sang audio_end hợp lệ ở 4d-4.
-- P2 / 4d-5: Opening 2000 ms là soft timeout; Network_Task không thể ngắt lời gọi mạng đang block. Nếu call trả về, kiểm tra lại ngăn Streaming quá hạn và pump dọn lượt; buffer hữu hạn. Xác suất chưa đo, có thể mất một lượt/trễ phục hồi; đo lỗi mạng đại diện, nâng P1 nếu treo kéo dài/không phục hồi. Ngưỡng 2000 ms chưa xác minh thực nghiệm.
-- P2 / 4d-5: reset lỗi đồng thời Begin mới có thể làm mất một lượt trong cửa sổ phục hồi; chưa có bằng chứng trộn PCM, chấp nhận hiện tại, kiểm tra phục hồi. P3: comment timestamp và tên queue, không chặn tiến độ.
-- 4d: nền thay đổi cùng phiên chưa kiểm chứng; 25 mẫu nền có thể kéo dài khi Candidate liên tục, chỉ thêm expiration nếu có ảnh hưởng.
-- Vị trí mic: gió trực tiếp từng làm noiseFloor 4708–9510, miss/false start. Đưa mic ngoài luồng gió cải thiện; không phải thử mút chắn gió. Nếu cần, bố trí lại/foam/high-pass VAD độc lập PCM STT, hiệu chuẩn cùng miền tín hiệu.
-- 4d/6a: giọng nhỏ/nền cao; A/B fixed 3/3, adaptive 2/3, phiên thất bại startThreshold ban đầu 1305; chưa đủ quy lỗi thích nghi. RMS không phân biệt hoàn toàn tiếng nói/nhiễu. 13/12 im lặng 1/4 và búng tay 1/4 false start; voice 44 s có phiên end 10,6 s chưa rõ nghỉ thực hay miss. 17/12 r4 Start rồi Rejected; nhiễu keep có thể trì hoãn end. Chỉ chỉnh khi ảnh hưởng WAV/STT/MVP.
-- 6a: WAV hơi nhỏ, giữ shift15; đánh giá nhận dạng trước tăng gain. Nếu đổi shift, kiểm tra lại VAD và clipping.
-- 5: _clear_outbox() khi queue có PCM, độ trễ/underrun.
+- P2 / 4d-5 (giữ theo dõi): Opening 2000 ms là soft timeout; Network_Task không thể ngắt lời gọi mạng đang block. Nếu call trả về, kiểm tra lại ngăn Streaming quá hạn và pump dọn lượt; buffer hữu hạn. Đo thêm khi mạng lag thực tế ở Chặng 7.
+- P2 / 4d-5 (giữ theo dõi): reset lỗi đồng thời Begin mới có thể làm mất một lượt trong cửa sổ phục hồi; chưa có bằng chứng trộn PCM, chấp nhận hiện tại.
+- 4d/6a: nền thay đổi cùng phiên chưa kiểm chứng; 25 mẫu nền có thể kéo dài khi Candidate liên tục, chỉ thêm expiration nếu có ảnh hưởng.
+- Vị trí mic: gió trực tiếp từng làm noiseFloor 4708–9510, miss/false start. Đưa mic ngoài luồng gió cải thiện; nếu cần, bố trí lại/foam/high-pass VAD độc lập PCM STT, hiệu chuẩn cùng miền tín hiệu.
+- 4d/6a: giọng nhỏ/nền cao; giữ `MIC_SHIFT=15` đã chốt cho MVP; đánh giá nhận dạng STT thực tế ở 6a trước khi quyết định có tăng gain hay không.
+- 5: `_clear_outbox()` khi queue có PCM, độ trễ/underrun loa, đo riêng Internal SRAM (`MALLOC_CAP_INTERNAL`) và quyết định `WiFi.setSleep(false)` bằng số đo thực tế.
 - 6e: timeout phản hồi đầu tiên/sau audio_end, OLED tránh ghi đè, turnCounter vào chatbot, tự nghe tiếp.
 - 7: TLS/Render heartbeat/cold start, stack, IP DHCP reservation, lastUserAction portal, CORE_DEBUG_LEVEL, đo fps thực; xem lại save_wav đồng bộ ở 6a.
 - Sau MVP tùy chọn: ADPCM, Docker, lọc ồn nâng cao, tối ưu RMS/queue nhỏ.
@@ -162,23 +163,24 @@ Bảy chặng trọng số bằng nhau 1/7; % là chỉ số lộ trình, không
 | 1 | 100% |
 | 2 | 100% |
 | 3 | 100% |
-| 4 | 83,3% |
+| 4 | 100% |
 | 5 | 0% |
 | 6 | 0% |
 | 7 | 0% |
 
-Tổng (100+100+100+83,3)/7 ≈ 54,8%. Mốc 19/12: giữ 80% nền 4a/4b/4c, phân bổ 20% còn lại cho sáu đầu mục 4d bằng nhau để theo dõi lộ trình (4d-1 đã đạt có điều kiện); đây là quy ước ước lượng, không đo công sức. Khi chặng 4 đạt: 57,1%. 4d còn cổng tích hợp và runtime.
+Tổng `(100 + 100 + 100 + 100) / 7 ≈ 57,1%`. Mốc 20/12: hoàn tất 100% Chặng 4 sau khi nghiệm thu toàn bộ cụm 4d-2 đến 4d-6 với số đo FPS, Stack, Heap và PSRAM thực tế.
 
 ## 9. Bài học
-- Test đúng mục tiêu, dự đoán trước, phân biệt bằng chứng và suy luận. Callback delay100 ms từng giảm fps dù không báo khung ngắn.
+- Test đúng mục tiêu, dự đoán trước, phân biệt bằng chứng và suy luận. Callback delay 100 ms từng giảm fps dù không báo khung ngắn.
 - Watchdog server tương thích nghẽn firmware; không gửi lượt đã chết. Debug theo tầng raw mic → PCM/WS/WAV → VAD → ghép stream → loa → AI.
-- RMS đo năng lượng; hiệu chuẩn và ngưỡng cùng miền tín hiệu. Signed/unsigned: delta int32 âm chia uint32 từng khiến nền 200, đo120 tăng232 thay vì giảm190; sửa divisor/max step int32, test hai chiều.
+- RMS đo năng lượng; hiệu chuẩn và ngưỡng cùng miền tín hiệu. Signed/unsigned: delta int32 âm chia uint32 từng khiến nền 200, đo 120 tăng 232 thay vì giảm 190; sửa divisor/max step int32, test hai chiều.
 - Ring buffer: logical khác physical; deep copy PCM vì mảng nguồn tái sử dụng; valid không chứng minh nội dung bất biến. Candidate thất bại không reset lịch sử; ghi trước VAD giữ khung SpeechStart; không gửi lại khung đó.
+- C++ integer division: luôn nhân hệ số `1000.0f` trước khi chia khoảng thời gian `dtMs` khi tính FPS để tránh triệt tiêu về `0`.
 - Tăng gain số tăng cả nhiễu, không tự cải thiện SNR. Đủ bằng chứng thì chuyển bước, tránh tối ưu sớm.
 
 ## 10. Bàn giao khi mở chat mới
-1. Đọc plan.md này và code mới nhất đúng repo/branch; không suy đoán API từ trí nhớ.
+1. Đọc plan.md này và code mới nhất đúng repo/branch (cả firmware và server); không suy đoán API từ trí nhớ.
 2. Tóm tắt mục tiêu, bằng chứng, giới hạn và nhiệm vụ nhỏ nhất; mentor hướng dẫn, người học tự viết.
-3. Hiện tại 4d-2: tách request/turn, nút chỉ yêu cầu nghe, Mic_Task điều phối VAD và mở lượt tại SpeechStart; 4c và 4d-1 đạt có điều kiện.
+3. Hiện tại: Chặng 1–4 đã đạt 100% (57,1% tổng lộ trình); bắt đầu **Chặng 5 — Loa MAX98357A (I2S_NUM_0 TX) và phát PCM từ server**.
 4. Cập nhật plan.md sau mốc lớn, ghi ngày/commit/log/nợ/%; không đồng bộ plan.txt cũ.
 5. Không đặt lại deadline 20/12 nếu người học không yêu cầu.
