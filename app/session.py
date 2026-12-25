@@ -206,7 +206,7 @@ class Session:
         print(f"[SESSION] ket thuc luot {turn}: {len(self._audio)} bytes ({seconds:.2f} giay)", flush=True)
         if config.SAVE_WAV:
             wav_path = self._save_wav(turn)
-        self._turn_task = asyncio.create_task(self._fake_pipeline(turn))
+        self._turn_task = asyncio.create_task(self._fake_pipeline(turn, wav_path))
       
     # ===== XỬ LÝ TIN cancel =====  
     async def _on_cancel(self, turn: int | None = None) -> None:
