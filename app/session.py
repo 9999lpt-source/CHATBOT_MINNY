@@ -8,7 +8,7 @@ from datetime import datetime
 from fastapi import WebSocket
 
 from app import config
-from app.protocol import ClientMessage, ClientMsg, State, msg_state
+from app.protocol import ClientMessage, ClientMsg, State, msg_state, msg_tts_start, msg_tts_end
 
 class Session:
     def __init__(self, ws: WebSocket):
@@ -60,13 +60,41 @@ class Session:
                 pass
         self._clear_outbox()
         
-    async def _fake_pipeline(self, turn: int) -> None:
+    async def _fake_pipeline(self, turn: int, wav_path: str | None) -> None:
         try:
             self.send(msg_state(turn, State.TRANSCRIBING))
-            await asyncio.sleep(3)
+            await asyncio.sleep(0.5)
             self.send(msg_state(turn, State.THINKING))
-            await asyncio.sleep(3)
-            print(f"[SESSION] luot {turn} chay xong", flush=True)
+            await asyncio.sleep(0.5)
+            if not wav_path or not os.path.exists(wav_path):
+                print(f"[SESSION] luot {turn} khong co file WAV de phat lai", flush=True)
+                return
+            self.send(msg_tts_start(turn))
+
+            frame_samples = 320
+            frame_duration_s = frame_samples / config.SAMPLE_RATE
+
+            with wave.open(wav_path, "rb") as wf:
+                start_stream = time.monotonic()
+                frame_idx = 0
+
+                while True:
+                    pcm_chunk = wf.readframes(frame_samples)
+                    if not pcm_chunk:
+                        break
+                    self.send(pcm_chunk)
+
+                    # Bù trừ thời gian đọc
+                    target_time = start_stream + (frame_idx + 1) * frame_duration_s
+                    sleep_time = target_time - time.monotonic()
+                    if sleep_time > 0:
+                        await asyncio.sleep(sleep_time)
+
+                    frame_idx += 1
+
+            self.send(msg_tts_end(turn))
+            print(f"[SESSION] luot {turn} da phat lai xong ({frame_idx} khung)", flush=True)
+
         except asyncio.CancelledError:
             print(f"[SESSION] luot {turn} bi huy giua chung", flush=True)
             raise
@@ -112,7 +140,7 @@ class Session:
         self._audio.extend(data)
         self._last_frame_time = time.monotonic()
 
-    def _save_wav(self, turn: int) -> None:
+    def _save_wav(self, turn: int) -> str | None:
         try:
             os.makedirs(config.WAV_DIR, exist_ok=True)
             name = f"turn{turn}_{datetime.now().strftime('%H%M%S')}.wav"
@@ -123,8 +151,10 @@ class Session:
                 f.setframerate(config.SAMPLE_RATE)
                 f.writeframes(bytes(self._audio))
             print(f"[SESSION] da ghi {path}", flush=True)
+            return path
         except OSError as e:
             print(f"SESSION] ghi WAV loi: {e}", flush=True)
+            return None
         
     # ===== NƠI DUY NHẤT GỬI ĐẾN WEBSOCKET =====
     async def _sender(self) -> None:
@@ -175,7 +205,7 @@ class Session:
         seconds = len(self._audio) / config.BYTES_PER_SECOND
         print(f"[SESSION] ket thuc luot {turn}: {len(self._audio)} bytes ({seconds:.2f} giay)", flush=True)
         if config.SAVE_WAV:
-            self._save_wav(turn)
+            wav_path = self._save_wav(turn)
         self._turn_task = asyncio.create_task(self._fake_pipeline(turn))
       
     # ===== XỬ LÝ TIN cancel =====  
