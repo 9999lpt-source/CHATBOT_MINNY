@@ -204,6 +204,7 @@ class Session:
         self._stop_watchdog()
         seconds = len(self._audio) / config.BYTES_PER_SECOND
         print(f"[SESSION] ket thuc luot {turn}: {len(self._audio)} bytes ({seconds:.2f} giay)", flush=True)
+        wav_path: str | None = None
         if config.SAVE_WAV:
             wav_path = self._save_wav(turn)
         self._turn_task = asyncio.create_task(self._fake_pipeline(turn, wav_path))
