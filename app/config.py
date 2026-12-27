@@ -25,3 +25,9 @@ WATCHDOG_TICK_S = 0.5
 
 SAVE_WAV = True
 WAV_DIR = "recordings"
+
+# ===== TTS =====
+STT_MODEL = "whisper-large-v3-turbo"
+STT_LANGUAGE = "vi"
+STT_TIMEOUT_S = 15.0
+MIN_STT_AUDIO_BYTES = int(BYTES_PER_SECOND * 0.3)

@@ -8,7 +8,8 @@ from datetime import datetime
 from fastapi import WebSocket
 
 from app import config
-from app.protocol import ClientMessage, ClientMsg, State, msg_state, msg_tts_start, msg_tts_end
+from app.protocol import ClientMessage, ClientMsg, State, msg_state, msg_tts_start, msg_tts_end, msg_error
+from app.stt import transcribe_pcm, SttError
 
 class Session:
     def __init__(self, ws: WebSocket):
@@ -208,6 +209,26 @@ class Session:
         if config.SAVE_WAV:
             wav_path = self._save_wav(turn)
         self._turn_task = asyncio.create_task(self._fake_pipeline(turn, wav_path))
+
+        pcm_bytes = bytes(self._audio)
+        self._turn_task = asyncio.create_task(self._ai_pipeline(turn, pcm_bytes))
+
+    # ===== CHAY CHU TRINH AI =====
+    async def _ai_pipeline(self, turn: int, pcm_bytes: bytes) -> None:
+        try:
+            self.send(msg_state(turn, State.TRANSCRIBING))
+
+            try:
+                text = await transcribe_pcm(pcm_bytes)
+            except SttError as e:
+                print(f"[SESSION] luot {turn} STT loi ({e.code.value}):{e.message}")
+                self.send(msg_error(turn, e.code, e.message))
+                return
+            
+            print(f"[SESSION] luot {turn} nghe duoc: {text}")
+        except asyncio.CancelledError:
+            print(f"[SESSION] luot {turn} bi huy giua chung", flush=True)
+            raise
       
     # ===== XỬ LÝ TIN cancel =====  
     async def _on_cancel(self, turn: int | None = None) -> None:
