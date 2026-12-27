@@ -60,45 +60,6 @@ class Session:
             except asyncio.CancelledError:
                 pass
         self._clear_outbox()
-        
-    async def _fake_pipeline(self, turn: int, wav_path: str | None) -> None:
-        try:
-            self.send(msg_state(turn, State.TRANSCRIBING))
-            await asyncio.sleep(0.5)
-            self.send(msg_state(turn, State.THINKING))
-            await asyncio.sleep(0.5)
-            if not wav_path or not os.path.exists(wav_path):
-                print(f"[SESSION] luot {turn} khong co file WAV de phat lai", flush=True)
-                return
-            self.send(msg_tts_start(turn))
-
-            frame_samples = 320
-            frame_duration_s = frame_samples / config.SAMPLE_RATE
-
-            with wave.open(wav_path, "rb") as wf:
-                start_stream = time.monotonic()
-                frame_idx = 0
-
-                while True:
-                    pcm_chunk = wf.readframes(frame_samples)
-                    if not pcm_chunk:
-                        break
-                    self.send(pcm_chunk)
-
-                    # Bù trừ thời gian đọc
-                    target_time = start_stream + (frame_idx + 1) * frame_duration_s
-                    sleep_time = target_time - time.monotonic()
-                    if sleep_time > 0:
-                        await asyncio.sleep(sleep_time)
-
-                    frame_idx += 1
-
-            self.send(msg_tts_end(turn))
-            print(f"[SESSION] luot {turn} da phat lai xong ({frame_idx} khung)", flush=True)
-
-        except asyncio.CancelledError:
-            print(f"[SESSION] luot {turn} bi huy giua chung", flush=True)
-            raise
 
     # ===== GIÁM SÁT LƯỢT THU ÂM =====
     def _start_watchdog(self, turn: int) -> None:
@@ -208,7 +169,6 @@ class Session:
         wav_path: str | None = None
         if config.SAVE_WAV:
             wav_path = self._save_wav(turn)
-        self._turn_task = asyncio.create_task(self._fake_pipeline(turn, wav_path))
 
         pcm_bytes = bytes(self._audio)
         self._turn_task = asyncio.create_task(self._ai_pipeline(turn, pcm_bytes))

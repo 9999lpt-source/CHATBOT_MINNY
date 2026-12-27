@@ -2,7 +2,9 @@
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/main.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/protocol.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/session.py`
+`https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/stt.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/tools/fake_esp32.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/tools/fake_audio.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/requirements.txt`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/plan.md`
+'https:

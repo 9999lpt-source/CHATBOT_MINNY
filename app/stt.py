@@ -18,17 +18,18 @@ _client: AsyncGroq | None = None
 
 # ===== HÀM KHỞI TẠO GROQ CLIENT =====  
 def _get_client() -> AsyncGroq:
+	global _client
 	if not config.GROQ_API_KEY:
 		raise SttError(ErrorCode.STT_FAILED, "Thieu GROQ_API_KEY")
 
-	if _client == None:
+	if _client is None:
 		_client = AsyncGroq(api_key=config.GROQ_API_KEY, timeout=config.STT_TIMEOUT_S)
 
 	return _client
 
 # ===== TẠO FILE WAV TRÊN RAM 	=====
 def _pcm_to_wav_buffer(pcm_bytes: bytes) -> io.BytesIO:
-	buf = io.BytesIO
+	buf = io.BytesIO()
 	with wave.open(buf, "wb") as f:
 		f.setnchannels(config.CHANNELS)
 		f.setsampwidth(config.SAMPLE_WIDTH)
