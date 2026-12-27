@@ -181,11 +181,11 @@ class Session:
             try:
                 text = await transcribe_pcm(pcm_bytes)
             except SttError as e:
-                print(f"[SESSION] luot {turn} STT loi ({e.code.value}):{e.message}")
+                print(f"[SESSION] luot {turn} STT loi ({e.code.value}):{e.message}", flush=True)
                 self.send(msg_error(turn, e.code, e.message))
                 return
             
-            print(f"[SESSION] luot {turn} nghe duoc: {text}")
+            print(f"[SESSION] luot {turn} nghe duoc: {text}", flush=True)
         except asyncio.CancelledError:
             print(f"[SESSION] luot {turn} bi huy giua chung", flush=True)
             raise
