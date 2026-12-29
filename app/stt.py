@@ -69,8 +69,6 @@ async def transcribe_pcm(pcm_bytes: bytes) -> str:
 
 	# Dong goi file wav
 	wav_buf = _pcm_to_wav_buffer(pcm_bytes)
-	wav_buf.close()
-	
 	client = _get_client()
 
 	# Goi API Whisper
