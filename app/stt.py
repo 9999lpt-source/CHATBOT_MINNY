@@ -1,7 +1,7 @@
 # ===== KHAI BÁO THƯ VIỆN =====
 import io
 import wave
-from groq import AsyncGroq
+from groq import AsyncGroq, RateLimitError
 from app import config
 from app.protocol import ErrorCode
 
@@ -51,17 +51,37 @@ async def transcribe_pcm(pcm_bytes: bytes) -> str:
 	client = _get_client()
 
 	# Goi API Whisper
-	try:
-		result = await client.audio.transcriptions.create(
-			file=wav_buf,
-			model=config.STT_MODEL,
-			language=config.STT_LANGUAGE,
-			response_format="text",
-			temperature=0.2
+	result = None
+	last_error = None
 
-		)
-	except Exception as e:
-		raise SttError(ErrorCode.STT_FAILED, f"Loi STT: {e}")
+	# Lap qua cac model
+	for model in config.STT_MODELS: 
+		wav_buf.seek(0)
+
+		try:
+			result = await client.audio.transcriptions.create(
+				file=wav_buf,
+				model=model,
+				language=config.STT_LANGUAGE,
+				response_format="text",
+				temperature=0.2
+			)
+			# Co ket qua, thoat vong lap
+			break
+
+		# Dat gioi han, thu model khac
+		except RateLimitError as e:
+			last_error = e
+			print(f"[STT] Model {model} dat gioi han, thu model du phong...")
+			continue
+
+		# Loi khac
+		except Exception as e:
+			raise SttError(ErrorCode.STT_FAILED, f"Loi STT: {e}")
+
+	# Tat ca model deu dat gioi han
+	if result is None:
+		raise SttError(ErrorCode.STT_FAILED, f"Tat ca model STT deu dat gioi han: {last_error}")
 
 	# Lam sach ket qua
 	text = str(result).strip()

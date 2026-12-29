@@ -27,7 +27,10 @@ SAVE_WAV = True
 WAV_DIR = "recordings"
 
 # ===== STT =====
-STT_MODEL = "whisper-large-v3-turbo"
+STT_MODELS = [
+    "whisper-large-v3-turbo",
+    "whisper-large-v3",
+]
 STT_LANGUAGE = "vi"
 STT_TIMEOUT_S = 15.0
 MIN_STT_AUDIO_BYTES = int(BYTES_PER_SECOND * 0.3)
