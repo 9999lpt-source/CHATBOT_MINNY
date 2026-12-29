@@ -56,7 +56,8 @@ async def transcribe_pcm(pcm_bytes: bytes) -> str:
 			file=wav_buf,
 			model=config.STT_MODEL,
 			language=config.STT_LANGUAGE,
-			response_format="text"
+			response_format="text",
+			temperature=0.2
 
 		)
 	except Exception as e:
