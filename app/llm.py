@@ -29,7 +29,7 @@ def _get_client() -> AsyncGroq:
 		raise LlmError(ErrorCode.LLM_FAILED, "Thieu GROQ_API_KEY")
 
 	if _client is None:
-		_client = AsyncGroq(api_key=config.GROQ_API_KEY, timeout=config.STT_TIMEOUT_S)
+		_client = AsyncGroq(api_key=config.GROQ_API_KEY, timeout=config.LLM_TIMEOUT_S)
 
 	return _client
 
@@ -63,7 +63,7 @@ def _normalize_led_action(raw_value: object) -> str | None:
 def _parse_llm_response(raw_text: str) -> LlmResult:
 	# phân tích json
 	try:
-		data = json.load(raw_text)
+		data = json.loads(raw_text)
 	except json.JSONDecodeError as e:
 		raise LlmError(ErrorCode.LLM_FAILED, f"JSON tu LLM khong hop le: {e}") from e
 
@@ -78,7 +78,7 @@ def _parse_llm_response(raw_text: str) -> LlmResult:
 	reply = raw_reply.strip()
 
 	# Bóc tách actions
-	raw_actions = data.get("action", [])
+	raw_actions = data.get("actions", [])
 	actions: list[str] = []
 
 	if isinstance(raw_actions, list):

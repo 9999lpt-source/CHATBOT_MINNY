@@ -179,9 +179,9 @@ class Session:
     # ===== CHAY CHU TRINH AI =====
     async def _ai_pipeline(self, turn: int, pcm_bytes: bytes) -> None:
 
-        # ----- TRANSCRIBE -----
-        # Gửi yêu cầu đến STT
         try:
+            # ----- TRANSCRIBE -----
+            # Gửi yêu cầu đến STT
             self.send(msg_state(turn, State.TRANSCRIBING))
 
             try:
@@ -193,37 +193,38 @@ class Session:
                 return
             
             print(f"[SESSION] luot {turn} nghe duoc ({time.monotonic() - t0:.2f}s): {text}", flush=True)
+            
+            # ----- THINKING -----
+            # Gửi yêu cầu đến LLM
+            self.send(msg_state(turn, State.THINKING))
+            t0 = time.monotonic()
+
+            try:
+                llm_res = await generate_reply(text, self._history)
+            except LlmError as e:
+                print(f"[SESSION] luot {turn} LLM loi ({e.code.value}): ({e.message})", flush=True)
+                self.send(msg_error(turn, e.code, e.message))
+                return
+
+            dt = time.monotonic() - t0
+
+            # Cập nhật lịch sử trò chuyện
+            self._history.append({"role": "user", "content": text})
+            self._history.append({"role": "assistant", "content": llm_res.reply})
+            max_messages = config.MAX_HISTORY_TURNS * 2
+            if len(self._history) > max_messages:
+                self._history = self._history[-max_messages:]
+
+            # Gửi lệnh xuống esp32 (nếu có)
+            if llm_res.actions:
+                self.send(msg_command(turn, llm_res.actions))
+
+            print(f"[SESSION] luot {turn} AI dap ({dt:.2f}s) actions={llm_res.actions}: {llm_res.reply}", flush=True)
+
         except asyncio.CancelledError:
             print(f"[SESSION] luot {turn} bi huy giua chung", flush=True)
             raise
 
-        # ----- THINKING -----
-        # Gửi yêu cầu đến LLM
-        self.send(msg_state(turn, State.THINKING))
-        T0 = time.monotonic()
-
-        try:
-            llm_res = await generate_reply(text, self._history)
-        except LlmError as e:
-            print(f"[SESSION] luot {turn} LLM loi ({e.code.value}): ({e.message})")
-            self.send(msg_error(turn, e.code, e.message))
-            return
-
-        dt = time.monotonic() - t0
-
-        # Cập nhật lịch sử trò chuyện
-        self._history.append({"role": "user", "content": text})
-        self._history.append({"role": "assistant", "content": llm_res.reply})
-        max_messages = config.MAX_HISTORY_TURNS * 2
-
-        if len(self._history) > config.max_messages:
-            self._history = self._history[-max_messages:]
-
-        # Gửi lệnh xuống esp32 (nếu có)
-        if llm_res.actions:
-            self.send(msg_command(turn, llm_res.actions))
-
-        print(f"[SESSION] luot {turn} AI dap ({dt:.2f}s) actions={llm_res.actions}: {llm_res.reply}")
 
     # ===== XỬ LÝ TIN cancel =====  
     async def _on_cancel(self, turn: int | None = None) -> None:
