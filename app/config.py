@@ -34,3 +34,16 @@ STT_MODELS = [
 STT_LANGUAGE = "vi"
 STT_TIMEOUT_S = 15.0
 MIN_STT_AUDIO_BYTES = int(BYTES_PER_SECOND * 0.3)
+
+# ===== LLM =====
+LLM_MODELS = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b"
+]
+LLM_TIMEOUT_S = 15.0
+LLM_MAX_TOKENS = 256
+LLM_TEMPERATURE = 0.6
+MAX_HISTORY_TURNS = 6
+
+LED_SPECIAL_MODES = {"on", "off", "rainbow"}
+HEX_CHARS = set("0123456789abcdef")

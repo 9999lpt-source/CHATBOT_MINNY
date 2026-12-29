@@ -8,8 +8,9 @@ from datetime import datetime
 from fastapi import WebSocket
 
 from app import config
-from app.protocol import ClientMessage, ClientMsg, State, msg_state, msg_tts_start, msg_tts_end, msg_error
+from app.protocol import ClientMessage, ClientMsg, State, msg_state, msg_tts_start, msg_tts_end, msg_error, msg_command
 from app.stt import transcribe_pcm, SttError
+from app.llm import generate_reply, LlmError
 
 class Session:
     def __init__(self, ws: WebSocket):
@@ -25,6 +26,8 @@ class Session:
         self._start_time = 0.0
         self._last_frame_time = 0.0
         self._watchdog_task: asyncio.Task | None = None
+
+        self._history: list[dict[str, str]] = []
         
     # ========== HÀNG ĐỢI - GỬI TIN ==========
     # ===== VÒNG ĐỜI SESSION =====
@@ -175,6 +178,9 @@ class Session:
 
     # ===== CHAY CHU TRINH AI =====
     async def _ai_pipeline(self, turn: int, pcm_bytes: bytes) -> None:
+
+        # ----- TRANSCRIBE -----
+        # Gửi yêu cầu đến STT
         try:
             self.send(msg_state(turn, State.TRANSCRIBING))
 
@@ -190,7 +196,35 @@ class Session:
         except asyncio.CancelledError:
             print(f"[SESSION] luot {turn} bi huy giua chung", flush=True)
             raise
-      
+
+        # ----- THINKING -----
+        # Gửi yêu cầu đến LLM
+        self.send(msg_state(turn, State.THINKING))
+        T0 = time.monotonic()
+
+        try:
+            llm_res = await generate_reply(text, self._history)
+        except LlmError as e:
+            print(f"[SESSION] luot {turn} LLM loi ({e.code.value}): ({e.message})")
+            self.send(msg_error(turn, e.code, e.message))
+            return
+
+        dt = time.monotonic() - t0
+
+        # Cập nhật lịch sử trò chuyện
+        self._history.append({"role": "user", "content": text})
+        self._history.append({"role": "assistant", "content": llm_res.reply})
+        max_messages = config.MAX_HISTORY_TURNS * 2
+
+        if len(self._history) > config.max_messages:
+            self._history = self._history[-max_messages:]
+
+        # Gửi lệnh xuống esp32 (nếu có)
+        if llm_res.actions:
+            self.send(msg_command(turn, llm_res.actions))
+
+        print(f"[SESSION] luot {turn} AI dap ({dt:.2f}s) actions={llm_res.actions}: {llm_res.reply}")
+
     # ===== XỬ LÝ TIN cancel =====  
     async def _on_cancel(self, turn: int | None = None) -> None:
         if turn is not None and turn != self.current_turn:
