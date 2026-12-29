@@ -7,11 +7,11 @@ from app.protocol import ErrorCode
 
 # ===== STT ERROR CODE =====
 class SttError(Exception):
-    """"""
-    def __init__(self, code: ErrorCode, message: str):
-     super().__init__(message)
-     self.code = code
-     self.message = message
+	""""""
+	def __init__(self, code: ErrorCode, message: str):
+		super().__init__(message)
+		self.code = code
+		self.message = message
 
 # ===== BIẾN TOÀN CỤC =====
 _client: AsyncGroq | None = None
@@ -40,6 +40,27 @@ def _pcm_to_wav_buffer(pcm_bytes: bytes) -> io.BytesIO:
 	buf.name = "audio.wav"
 	return buf
 
+# ===== MODEL STT BỊ ẢO GIÁC =====
+def _is_hallucination(text: str) -> bool:
+	lowered = text.lower()
+	return any(phrase in lowered for phrase in config.STT_HALLUCINATIONS)
+
+# ===== KIỂM TRA MODEL STT NHẬN IM LẶNG =====
+def _all_segments_silent(segments: list) -> bool:
+	if not segments:
+		return False
+
+	for seg in segments:
+		prob = (
+			seg.get("no_speech_prob", 0.0)
+			if isinstance(seg, dict)
+			else getattr(seg, "no_speech_prob", 0.0)
+		)
+
+		if prob < config.STT_NO_SPEECH_PROB_MAX:
+				return False
+	return True
+	
 # ===== GOI API NHAN TEXT =====
 async def transcribe_pcm(pcm_bytes: bytes) -> str:
 	# Kiem tra do dai am thanh
@@ -48,6 +69,8 @@ async def transcribe_pcm(pcm_bytes: bytes) -> str:
 
 	# Dong goi file wav
 	wav_buf = _pcm_to_wav_buffer(pcm_bytes)
+	wav_buf.close()
+	
 	client = _get_client()
 
 	# Goi API Whisper
@@ -63,8 +86,9 @@ async def transcribe_pcm(pcm_bytes: bytes) -> str:
 				file=wav_buf,
 				model=model,
 				language=config.STT_LANGUAGE,
-				response_format="text",
-				temperature=0.2
+				prompt=config.STT_PROMPT,
+				response_format="verbose_json",
+				temperature=0.0,
 			)
 			# Co ket qua, thoat vong lap
 			break
@@ -83,9 +107,15 @@ async def transcribe_pcm(pcm_bytes: bytes) -> str:
 	if result is None:
 		raise SttError(ErrorCode.STT_FAILED, f"Tat ca model STT deu dat gioi han: {last_error}")
 
+	# LLM không nhận ảo tưởng
+	segments = getattr(result, "segments", None) or []
+	if _all_segments_silent(segments):
+		raise SttError(ErrorCode.STT_EMPTY, "Khong nhan ra loi noi")
+
 	# Lam sach ket qua
-	text = str(result).strip()
-	if not text:
+	raw_text = getattr(result, "text", "")
+	text = str(raw_text).strip()
+	if not text or _is_hallucination(text):
 		raise SttError(ErrorCode.STT_EMPTY, "Khong nhan ra loi noi")
 
 	return text

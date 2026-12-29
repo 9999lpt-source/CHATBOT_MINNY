@@ -34,6 +34,14 @@ STT_MODELS = [
 STT_LANGUAGE = "vi"
 STT_TIMEOUT_S = 15.0
 MIN_STT_AUDIO_BYTES = int(BYTES_PER_SECOND * 0.3)
+STT_PROMPT = "Trợ lý ảo Minny, bật tắt đèn LED, hỏi đáp tiếng Việt."
+STT_NO_SPEECH_PROB_MAX = 0.6
+STT_HALLUCINATIONS = (
+    "đăng ký kênh",
+    "ủng hộ kênh",
+    "subscribe",
+    "hẹn gặp lại các bạn trong những video",
+)
 
 # ===== LLM =====
 LLM_MODELS = [
