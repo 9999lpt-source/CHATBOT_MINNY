@@ -1,7 +1,7 @@
 # ===== KHAI BÁO THƯ VIỆN =====
 import json
 from dataclasses import dataclass
-from groq import AsyncGroq, RateLimitError
+from groq import AsyncGroq, RateLimitError, BadRequestError
 from app import config
 from app.protocol import ErrorCode
 
@@ -113,13 +113,14 @@ async def generate_reply(user_text: str, history: list[dict[str,str]]) -> LlmRes
 				messages=messages,
 				temperature=config.LLM_TEMPERATURE,
 				max_tokens=config.LLM_MAX_TOKENS,
+				reasoning_effort=config.LLM_REASONING_EFFORT,
 				response_format={"type":"json_object"},
 			)
 			raw_content = response.choices[0].message.content
 			break
-		except RateLimitError as e:
+		except (RateLimitError, BadRequestError) as e:
 			last_error = e
-			print(f"[LLM] Model {model} dat gioi han, thu model du phong...")
+			print(f"[LLM] Model {model} loi ({type(e).__name__}), thu model du phong...", flush=True)
 			continue
 
 		except Exception as e:
