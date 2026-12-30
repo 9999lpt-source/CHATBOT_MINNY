@@ -56,3 +56,11 @@ MAX_HISTORY_TURNS = 6
 
 LED_SPECIAL_MODES = {"on", "off", "rainbow"}
 HEX_CHARS = set("0123456789abcdef")
+
+# ===== TTS =====
+TTS_VOICE = "vi-VN-HoaiMyNeural"
+TTS_RATE = "+25%"                   # Tốc độ đọc
+TTS_PITCH = "+20Hz"
+TTS_TIMEOUT_S = 30.0
+TTS_FRAME_SAMPLES = 320             # 20 ms ở 16000 Hz -> 640 byte
+TTS_BURST_FRAMES = 15               # Bơm 15 khung đầu (300 ms) lấp đầy buffer loa
