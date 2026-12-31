@@ -4,5 +4,6 @@
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/session.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/stt.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/llm.py`
+`https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/app/tts.py`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/requirements.txt`
 `https://raw.githubusercontent.com/9999lpt-source/CHATBOT_MINNY/refs/heads/main/plan.md`
