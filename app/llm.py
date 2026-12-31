@@ -49,6 +49,7 @@ SYSTEM_PROMPT = """
         + Chỉ khi người dùng yêu cầu bật, tắt, đổi màu đèn hoặc bật đèn theo tâm trạng/ngữ cảnh, hãy đặt thẻ [led:<gia_tri>] ở cuối câu trả lời (có thể đặt nhiều thẻ nếu có nhiều bước).
         + <gia_tri> là mã màu RGB hex 6 ký tự không có dấu # (ví dụ [led:ffaa00], [led:00aaff]), HOẶC một trong các từ khóa: [led:off], [led:on], [led:rainbow].
         + Nếu KHÔNG có yêu cầu về đèn, tuyệt đối không viết thẻ [led:...].
+		+ Viết thuần tiếng Việt (hoặc phiên âm tiếng Việt dễ đọc cho từ tiếng Anh, ví dụ viết "ngoại tuyến" thay cho "offline", "Mi ni" thay cho "Minny") để bộ đọc phát âm chuẩn.
 """
 
 # ===== XỬ LÝ LỆNH ĐIỀU KHIỂN LED =====
@@ -90,7 +91,7 @@ def _parse_llm_response(raw_text: str) -> LlmResult:
 	clean_reply = re.sub(r"\s+", " ", clean_reply).strip()	# Gôm xuống dòng, dấu cách thừ thành 1 dấu cách chuẩn
 
 	if not clean_reply:
-		raise LlmError(ErrorCode.LLM_FAILED, "Noi dung LLM tra ve sau khi loc bi rong")
+		clean_reply = "ok"
 
 	return LlmResult(reply=clean_reply, actions=actions)
 

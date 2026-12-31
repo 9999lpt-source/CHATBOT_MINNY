@@ -41,6 +41,7 @@ STT_HALLUCINATIONS = (
     "ủng hộ kênh",
     "subscribe",
     "hẹn gặp lại các bạn trong những video",
+    "Cảm ơn các bạn đã theo dõi",
 )
 
 # ===== LLM =====
@@ -59,9 +60,18 @@ LED_SPECIAL_MODES = {"on", "off", "rainbow"}
 HEX_CHARS = set("0123456789abcdef")
 
 # ===== TTS =====
-TTS_VOICE = "vi-VN-HoaiMyNeural"
-TTS_RATE = "+0%"                   # Tốc độ đọc
-TTS_PITCH = "+0Hz"
-TTS_TIMEOUT_S = 60.0
+TTS_MODEL_PATH = os.environ.get("TTS_MODEL_PATH", "models/vi_VN-vais1000-medium.onnx")
+TTS_LENGTH_SCALE = 1.18             # > 1.0 đọc chậm rãi, tròn chữ hơn (mặc định 1.0)
 TTS_FRAME_SAMPLES = 320             # 20 ms ở 16000 Hz -> 640 byte
 TTS_BURST_FRAMES = 15               # Bơm 15 khung đầu (300 ms) lấp đầy buffer loa
+TTS_PRONUNCIATION_MAP = {
+    "minny": "mi ni",
+    "offline": "óp lai",
+    "online": "on lai",
+    "wifi": "wai phai",
+    "server": "sơ vơ",
+    "led": "lét",
+    "esp32": "e ét pê ba hai",
+    "ai": "ây ai",
+    "ok": "ô kê",
+}
