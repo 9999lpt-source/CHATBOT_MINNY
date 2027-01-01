@@ -78,7 +78,7 @@ def _iter_pcm_frames(text: str) -> Iterator[bytes]:
 		pcm_buffer.extend(b"\x00" * (chunk_bytes - len(pcm_buffer)))
 		yield bytes(pcm_buffer)
 
-# ===== HÀM CHÍNH STT =====
+# ===== HÀM CHÍNH TTS =====
 async def stream_tts_pcm(text: str) -> AsyncIterator[bytes]:
 	clean_text = _normalize_tts_text(text)
 	if not clean_text:
