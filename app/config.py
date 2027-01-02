@@ -46,7 +46,7 @@ STT_HALLUCINATIONS = (
 
 # ===== LLM =====
 LLM_MODELS = [
-    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
     "openai/gpt-oss-20b"
 ]
 LLM_TIMEOUT_S = 15.0
@@ -60,8 +60,9 @@ LED_SPECIAL_MODES = {"on", "off", "rainbow"}
 HEX_CHARS = set("0123456789abcdef")
 
 # ===== TTS =====
-TTS_MODEL_PATH = os.environ.get("TTS_MODEL_PATH", "models/vi_VN-vais1000-medium.onnx")
-TTS_LENGTH_SCALE = 1.18             # > 1.0 đọc chậm rãi, tròn chữ hơn (mặc định 1.0)
+TTS_MODEL_PATH = os.environ.get("TTS_MODEL_PATH", "models/Minny.onnx")
+TTS_LENGTH_SCALE = 1.2             # > 1.0 đọc chậm rãi, tròn chữ hơn (mặc định 1.0)
+TTS_NOISE_SCALE = 0.2
 TTS_FRAME_SAMPLES = 320             # 20 ms ở 16000 Hz -> 640 byte
 TTS_BURST_FRAMES = 15               # Bơm 15 khung đầu (300 ms) lấp đầy buffer loa
 TTS_PRONUNCIATION_MAP = {

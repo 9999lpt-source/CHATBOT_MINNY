@@ -25,7 +25,8 @@ def _get_voice() -> PiperVoice:
 			raise TtsError(ErrorCode.TTS_FAILED, f"Khong tim thay model TTS: {config.TTS_MODEL_PATH}")
 
 		_voice = PiperVoice.load(config.TTS_MODEL_PATH)
-		_voice.config.length_scale = config.TTS_LENGTH_SCALE
+		# _voice.config.length_scale = config.TTS_LENGTH_SCALE
+		# _voice.config.noise_scale = config.TTS_NOISE_SCALE
 
 	return _voice
 

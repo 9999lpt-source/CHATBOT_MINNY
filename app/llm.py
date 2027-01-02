@@ -8,7 +8,7 @@ from app.protocol import ErrorCode
 
 # ===== CÁC MẪU REGEX =====
 LED_TAG_PATTERN = re.compile(r"\[+led:\s*([^\]]+?)\s*\]+", re.IGNORECASE)
-CITATION_PATTERN = re.compile(r"【[^】]*】")
+CITATION_PATTERN = re.compile(r"[【〖〔\[][^】〗〕\]]*†[^】〗〕\]]*[】〗〕\]]")
 
 # ===== LLM ERROR CODE =====
 class LlmError(Exception):
